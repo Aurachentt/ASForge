@@ -1,0 +1,10 @@
+runs/*
+!runs/.gitkeep
+.DS_Store
+**/.DS_Store
+__pycache__/
+*.pyc
+.molpipe-runtime.json
+.asforge-runtime.json
+.runtime/
+tests/tmp/

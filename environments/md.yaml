@@ -1,0 +1,19 @@
+name: asforge-md
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - ambertools=23.6
+  - openbabel=3.1.1
+  - vina
+  - parmed=4.2.2
+  - rdkit
+  - numpy=1.26.4
+  - pandas
+  - pyyaml
+  - openmpi
+  - mpi4py
+  - pip
+  - pip:
+      - gmx-MMPBSA==1.6.4
+      - plip

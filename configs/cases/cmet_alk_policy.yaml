@@ -1,0 +1,91 @@
+# Deterministic scientific policy. The LLM may orchestrate, but may not bypass these rules.
+runtime:
+  enforce_state_transitions: true
+  record_policy_hash: true
+  record_config_hash: true
+  record_input_checksums: true
+  retry_on_failure: false
+
+generation:
+  n_candidates: 1000
+  allowed_backends: [targetdiff, pocket2mol]
+  require_valid_smiles: true
+  require_unique_smiles: true
+
+characterization:
+  descriptors: [mw, clogp, tpsa, qed, hbd, hba, rotatable]
+  fingerprint: {type: ECFP4, radius: 2, bits: 2048}
+  novelty_metric: maximum_tanimoto_to_each_active_set
+  chemical_space_projection: PCA
+
+filtering:
+  mode: lipinski-veber
+  lipinski_max_violations: 1
+  mw_max: 500
+  hbd_max: 5
+  hba_max: 10
+  rotatable_max: 10
+  tpsa_max: 140
+  logp_min: null
+  logp_max: 5.5
+
+docking:
+  allowed_backends: [gnina, vina]
+  manuscript_backend: gnina
+  gnina_version: "1.3"
+  exhaustiveness: 8
+  num_modes: 9
+  pose_metric: CNN_VS
+  validate_with_roc: true
+  evidence_schema:
+    required_columns: [candidate_id, target, backend, metric, score_direction, raw_score, status]
+    optional_columns: [normalized_score, reference_delta, pose_id, run_id]
+  require_success_for_all_targets: true
+  ranking_method: pareto_then_worst_target
+  consensus_rule: mean_normalized_score_per_candidate_target
+  normalization_scope: target_backend_metric
+  top_k_for_md: 10
+  tie_breakers: [pareto_front, dual_score, mean_score, candidate_id]
+
+reference:
+  ligand_name: crizotinib
+  require_evidence: true
+  compare_within_each_target: true
+  report_reference_delta: true
+
+md:
+  protein_force_field: ff14SB
+  ligand_force_field: GAFF2
+  ligand_charge_method: AM1-BCC
+  water_model: TIP3P
+  salt_molar: 0.15
+  nvt_ps: 1000
+  npt_ps: 2000
+  production_ps: 200000
+  temperature_k: 310.15
+  pressure_bar: 1.0
+  equilibration_barostat: Berendsen
+  production_barostat: Parrinello-Rahman
+  production_frame_interval_ps: 10
+  require_pose_stability: true
+  max_ligand_rmsd_nm: 0.30
+  trajectory_analyses: [backbone_rmsd, calpha_rmsf, radius_of_gyration, protein_ligand_hbonds, calpha_pca]
+
+mmgbsa:
+  model: GB
+  igb: 5
+  salt_molar: 0.15
+  analysis_begin_ps: 190000
+  analysis_end_ps: 200000
+  interval_ps: 10
+  reference_ligand: crizotinib
+  require_better_than_reference_on_all_targets: true
+  max_binding_energy_sd: 5.0
+
+interactions:
+  backend: PLIP
+  classes: [hydrogen_bonds, hydrophobic_contacts, salt_bridges, pi_stacking]
+
+reporting:
+  forbidden_claims: [improved potency, improved selectivity, improved efficacy]
+  allowed_language: [received higher docking scores, showed more favorable MM-GBSA estimates, was prioritized computationally]

@@ -1,0 +1,26 @@
+name: asforge-targetdiff
+channels:
+  - pyg
+  - pytorch
+  - nvidia
+  - conda-forge
+dependencies:
+  - python=3.8
+  - pytorch=1.13.1
+  - pytorch-cuda=11.6
+  - pyg=2.5.2
+  - pytorch-scatter=2.1.0
+  - pytorch-cluster=1.6.0
+  - rdkit=2024.03.5
+  - openbabel=3.1.1
+  - tensorboard
+  - pyyaml
+  - easydict
+  - python-lmdb
+  - scipy=1.10.1
+  - matplotlib
+  - scikit-learn
+  - pandas=2.0.3
+  - numpy=1.23.5
+  - git
+  - gdown

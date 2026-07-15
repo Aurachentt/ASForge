@@ -1,0 +1,10 @@
+{"role":"client","method":"initialize","params":{}}
+{"role":"server","result":"serverInfo=asforge; capabilities=tools"}
+{"role":"client","method":"tools/list","params":{}}
+{"role":"server","result":"validate_target_structure, generate_ligands_targetdiff, filter_ligands, dock_ligands_gnina, select_best_pose, rank_dual_target_candidates, parameterize_ligand, prepare_md_system, run_md, calculate_mmpbsa"}
+{"role":"client","method":"tools/call","tool":"validate_target_structure","arguments":{"config":"configs/example.json"}}
+{"role":"server","result":"state INITIALIZED -> TARGET_VALIDATED; manifest records policy_hash and config_hash"}
+{"role":"client","method":"tools/call","tool":"generate_ligands_targetdiff","arguments":{"config":"configs/example.json"}}
+{"role":"server","result":"state TARGET_VALIDATED -> CANDIDATES_GENERATED"}
+{"role":"client","method":"tools/call","tool":"rank_dual_target_candidates","arguments":{"config":"configs/example.json"}}
+{"role":"server","result":"rejected unless current state is DUAL_DOCKING_COMPLETED; deterministic policy prevents skipping docking"}

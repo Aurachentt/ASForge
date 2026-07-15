@@ -1,0 +1,183 @@
+{
+  "run": {
+    "id": "example_target_001",
+    "target_prep_dir": "../runs/example_target_001/01_target_prep",
+    "generation_dir": "../runs/example_target_001/02_generation_targetdiff",
+    "pocket2mol_dir": "../runs/example_target_001/02_generation_pocket2mol",
+    "filter_dir": "../runs/example_target_001/02_filter",
+    "docking_dir": "../runs/example_target_001/03_docking_gnina",
+    "vina_dir": "../runs/example_target_001/03_docking_vina",
+    "pose_selection_dir": "../runs/example_target_001/03_pose_selection",
+    "dual_rank_dir": "../runs/example_target_001/03_dual_target_ranking",
+    "ligand_parameter_dir": "../runs/example_target_001/04_ligand_parameters",
+    "md_system_dir": "../runs/example_target_001/05_md_system",
+    "characterization_dir": "../runs/example_target_001/02_characterization",
+    "docking_validation_dir": "../runs/example_target_001/03_docking_validation",
+    "interaction_dir": "../runs/example_target_001/03_interactions",
+    "trajectory_analysis_dir": "../runs/example_target_001/06_trajectory_analysis",
+    "mmgbsa_rank_dir": "../runs/example_target_001/07_mmgbsa_ranking",
+    "report_dir": "../runs/example_target_001/08_report"
+  },
+  "policy_file": "workflow_policy.yaml",
+  "target": {
+    "name": "example_target",
+    "full_complex": "/absolute/path/to/full_protein_ligand_complex.pdb",
+    "ligand_resname": "LIG",
+    "pocket_radius_angstrom": 10.0
+  },
+  "targetdiff": {
+    "repository": "/absolute/path/to/targetdiff",
+    "sampling_config": "/absolute/path/to/targetdiff/configs/sampling.yml",
+    "conda_env": "asforge-targetdiff",
+    "device": "cuda:0",
+    "num_samples": 10,
+    "batch_size": 10
+  },
+  "pocket2mol": {
+    "repository": "/absolute/path/to/pocket2mol",
+    "checkpoint": null,
+    "config": null,
+    "conda_env": "asforge-targetdiff",
+    "device": "cuda:0",
+    "num_samples": 10,
+    "command_template": null
+  },
+  "filter": {
+    "input_dir": "../runs/example_target_001/02_generation_targetdiff/sdf",
+    "mode": "lipinski-veber",
+    "lipinski_max_violations": 1,
+    "mw_max": 500,
+    "hbd_max": 5,
+    "hba_max": 10,
+    "rotatable_max": 10,
+    "tpsa_max": 140,
+    "logp_min": null,
+    "logp_max": 5.0
+  },
+  "docking": {
+    "gnina_bin": "/absolute/path/to/gnina",
+    "receptor": "/absolute/path/to/prepared_receptor.pdb",
+    "autobox_ligand": "/absolute/path/to/reference_ligand.sdf",
+    "seed": 42,
+    "exhaustiveness": 8,
+    "num_modes": 9,
+    "gpu": 0,
+    "ld_library_path": null,
+    "target": "example_target",
+    "selection_metric": "CNN_VS",
+    "reference_ligand": "/absolute/path/to/reference_ligand.sdf",
+    "reference_id": "reference_ligand"
+  },
+  "vina": {
+    "vina_bin": "vina",
+    "target": "example_target",
+    "receptor_pdbqt": "/absolute/path/to/prepared_receptor.pdbqt",
+    "ligand_dir": "../runs/example_target_001/02_filter",
+    "center_x": 0.0,
+    "center_y": 0.0,
+    "center_z": 0.0,
+    "size_x": 20.0,
+    "size_y": 20.0,
+    "size_z": 20.0,
+    "seed": 42,
+    "exhaustiveness": 8,
+    "num_modes": 9,
+    "prepare_ligands": true
+  },
+  "pose_selection": {
+    "target": "example_target",
+    "metric": "CNN_VS",
+    "lowest": false
+  },
+  "dual_target": {
+    "required_targets": [],
+    "evidence_files": [],
+    "reference_id": "reference_ligand"
+  },
+  "md": {
+    "protein": "/absolute/path/to/prepared_receptor.pdb",
+    "docked_ligand": "/absolute/path/to/best_gnina_pose.sdf",
+    "ligand_charge": 0,
+    "ligand_multiplicity": 1,
+    "box_distance_nm": 1.0,
+    "salt_molar": 0.15,
+    "gmx": "gmx",
+    "threads": 12,
+    "run_production": true,
+    "temperature_k": 310.15,
+    "pressure_bar": 1.0,
+    "nvt_ps": 1000,
+    "npt_ps": 2000,
+    "production_ps": 200000,
+    "timestep_ps": 0.002,
+    "trajectory_interval_ps": 10,
+    "cutoff_nm": 1.2,
+    "equilibration_barostat": "Berendsen",
+    "production_barostat": "Parrinello-Rahman"
+  },
+  "mmgbsa": {
+    "input_file": "mmpbsa_default.in",
+    "candidate_id": "candidate_id",
+    "target": "example_target",
+    "reference_id": "reference_ligand",
+    "evidence_files": [],
+    "conda_env": "asforge-md",
+    "gmx": "gmx",
+    "begin_ps": 190000,
+    "end_ps": 200000,
+    "interval_ps": 10
+  },
+  "agent": {
+    "enforce_policy": true,
+    "state_file": "agent_state.json"
+  },
+  "characterization": {
+    "generated": "../runs/example_target_001/02_generation_targetdiff/sdf",
+    "smiles_column": "smiles",
+    "fingerprint_radius": 2,
+    "fingerprint_bits": 2048,
+    "plots": true,
+    "reference_sets": [
+      {
+        "name": "Target 1 actives",
+        "path": "/absolute/path/to/target_1_actives.csv"
+      },
+      {
+        "name": "Target 2 actives",
+        "path": "/absolute/path/to/target_2_actives.csv"
+      }
+    ]
+  },
+  "docking_validation": {
+    "datasets": [
+      {
+        "target": "target_1",
+        "active_results": "/absolute/path/to/target_1_active_docking.csv",
+        "decoy_results": "/absolute/path/to/target_1_decoy_docking.csv",
+        "score_column": "CNN_VS",
+        "ligand_column": "ligand_name",
+        "higher_better": true
+      },
+      {
+        "target": "target_2",
+        "active_results": "/absolute/path/to/target_2_active_docking.csv",
+        "decoy_results": "/absolute/path/to/target_2_decoy_docking.csv",
+        "score_column": "CNN_VS",
+        "ligand_column": "ligand_name",
+        "higher_better": true
+      }
+    ]
+  },
+  "interactions": {
+    "complex_pdb": null,
+    "receptor_pdb": "/absolute/path/to/prepared_receptor.pdb",
+    "docked_ligand": "/absolute/path/to/best_gnina_pose.sdf",
+    "plip_bin": "plip",
+    "obabel": "obabel"
+  },
+  "trajectory_analysis": {
+    "begin_ps": 0,
+    "end_ps": 200000,
+    "gmx": "gmx"
+  }
+}

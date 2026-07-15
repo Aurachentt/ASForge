@@ -1,0 +1,55 @@
+globally_allowed_tools: [generate_provenance_report]
+states:
+  INITIALIZED:
+    allowed_next: [TARGET_VALIDATED]
+    allowed_tools: [validate_target_structure]
+  TARGET_VALIDATED:
+    allowed_next: [CANDIDATES_GENERATED]
+    allowed_tools: [generate_ligands_targetdiff, generate_ligands_pocket2mol]
+  CANDIDATES_GENERATED:
+    allowed_next: [CANDIDATES_CHARACTERIZED, CANDIDATES_FILTERED]
+    allowed_tools: [characterize_ligands, filter_ligands]
+  CANDIDATES_CHARACTERIZED:
+    allowed_next: [CANDIDATES_FILTERED]
+    allowed_tools: [filter_ligands]
+  CANDIDATES_FILTERED:
+    allowed_next: [CANDIDATES_FILTERED, TARGET_DOCKING_IN_PROGRESS, DOCKING_COMPLETED]
+    allowed_tools: [validate_docking_roc, dock_ligands_gnina, dock_ligands_vina]
+  TARGET_DOCKING_IN_PROGRESS:
+    allowed_next: [TARGET_DOCKING_IN_PROGRESS, DUAL_DOCKING_COMPLETED]
+    allowed_tools: [dock_ligands_gnina, dock_ligands_vina]
+  DOCKING_COMPLETED:
+    allowed_next: [DOCKING_COMPLETED, MD_SELECTED]
+    allowed_tools: [dock_ligands_gnina, dock_ligands_vina, select_best_pose]
+  DUAL_DOCKING_COMPLETED:
+    allowed_next: [MD_SELECTED]
+    allowed_tools: [rank_dual_target_candidates]
+  MD_SELECTED:
+    allowed_next: [MD_SELECTED, LIGAND_PARAMETERIZED]
+    allowed_tools: [analyze_interactions_plip, parameterize_ligand]
+  LIGAND_PARAMETERIZED:
+    allowed_next: [MD_SYSTEM_PREPARED]
+    allowed_tools: [prepare_md_system]
+  MD_SYSTEM_PREPARED:
+    allowed_next: [MD_COMPLETED]
+    allowed_tools: [run_md]
+  MD_COMPLETED:
+    allowed_next: [MD_ANALYZED, MMGBSA_COMPLETED]
+    allowed_tools: [analyze_md_trajectory, calculate_mmpbsa]
+  MD_ANALYZED:
+    allowed_next: [MMGBSA_COMPLETED]
+    allowed_tools: [calculate_mmpbsa]
+  MMGBSA_COMPLETED:
+    allowed_next: [FINAL_CANDIDATES_SELECTED, WORKFLOW_COMPLETED]
+    allowed_tools: [rank_mmgbsa_candidates, finalize_scientific_workflow]
+  FINAL_CANDIDATES_SELECTED:
+    allowed_next: [WORKFLOW_COMPLETED]
+    allowed_tools: [finalize_scientific_workflow]
+  WORKFLOW_COMPLETED:
+    allowed_next: []
+    allowed_tools: []
+forbidden_agent_actions:
+  - infer molecular quality from natural-language descriptions
+  - bypass physicochemical or reference-ligand policies
+  - advance a compound to MD without deterministic multi-target prioritization
+  - claim improved potency, selectivity, or efficacy from docking or MM-GBSA alone

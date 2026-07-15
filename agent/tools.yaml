@@ -1,0 +1,125 @@
+tools:
+  validate_target_structure:
+    stage: prepare-pocket
+    role: validation
+    returns: {status: string, pocket_atoms: integer, ligand_atoms: integer, warnings: list}
+    inputs: [target.full_complex, target.ligand_resname, target.pocket_radius_angstrom]
+    outputs: [reference_ligand.pdb, pocket.pdb, pocket_with_ligand.pdb, protein_without_ligand.pdb]
+  generate_ligands_targetdiff:
+    stage: generate
+    role: generation
+    backend: TargetDiff
+    returns: {status: string, n_requested: integer, n_reconstructed: integer, output_dir: string}
+    inputs: [targetdiff.repository, targetdiff.sampling_config, target_prep.pocket.pdb]
+    outputs: [generation.sdf]
+  generate_ligands_pocket2mol:
+    stage: generate-pocket2mol
+    role: generation
+    backend: Pocket2Mol
+    returns: {status: string, n_requested: integer, output_dir: string, command: list}
+    inputs: [pocket2mol.repository, target_prep.pocket.pdb, pocket2mol.checkpoint]
+    outputs: [pocket2mol.sdf]
+  update_filter_policy:
+    role: policy_update
+    returns: {status: string, updates: object, changed: object, log: string}
+    inputs: [config, instruction, mw_max, hbd_max, hba_max, rotatable_max, tpsa_max, logp_min, logp_max]
+    outputs: [updated_config_filter, updated_workflow_policy_filtering, filter_policy_updates.jsonl]
+  filter_ligands:
+    stage: filter
+    role: validation
+    returns: {status: string, unique_molecules: integer, passed: integer, failed: integer}
+    inputs: [generation.sdf, workflow_policy.filtering]
+    outputs: [filter_manifest.csv, filtered_sdf]
+  dock_ligands_gnina:
+    stage: dock
+    role: evidence_generation
+    backend: GNINA
+    returns: {status: string, candidate_id: string, target: string, CNNscore: number, affinity: number, pose_file: string, warnings: list}
+    inputs: [docking.receptor, docking.autobox_ligand, filtered_sdf]
+    outputs: [docking_target_dir, gnina_all_poses.csv, gnina_best_per_ligand.csv, gnina_evidence.csv]
+  dock_ligands_vina:
+    stage: dock-vina
+    role: evidence_generation
+    backend: AutoDock Vina
+    returns: {status: string, candidate_id: string, target: string, affinity: number, pose_file: string, warnings: list}
+    inputs: [vina.receptor_pdbqt, vina.grid_center, vina.grid_size, filtered_sdf_or_pdbqt]
+    outputs: [vina_target_dir, vina_results.json, vina_evidence.csv, vina_pose_pdbqt, vina.log]
+  select_best_pose:
+    stage: select-pose
+    role: deterministic_selection
+    returns: {status: string, selected_file: string, pose: integer, metric: string, value: number}
+    inputs: [docking.gnina_sdf_gz, pose_selection.metric]
+    outputs: [best_pose.sdf]
+  rank_dual_target_candidates:
+    stage: rank-dual
+    role: deterministic_policy
+    returns: {status: string, selected_candidates: list, n_pareto_front: integer, policy: string}
+    inputs: [dual_target.required_targets, auto_discovered_or_explicit_evidence, workflow_policy.docking]
+    evidence_schema: [candidate_id, target, backend, metric, score_direction, raw_score, status, pose_id, run_id]
+    normalization_scope: target_backend_metric
+    outputs: [normalized_evidence.csv, dual_target_ranking.csv, pareto_front.csv, selected_for_md.csv, decision_report.json]
+  parameterize_ligand:
+    stage: parameterize
+    role: md_preparation
+    returns: {status: string, ligand_charge: integer, output_dir: string}
+    inputs: [md.docked_ligand, md.ligand_charge, md.ligand_multiplicity]
+    outputs: [LIG-1.mol2, LIG.frcmod, LIG.prmtop, LIG.inpcrd, gromacs.top, gromacs.gro]
+  prepare_md_system:
+    stage: solvate
+    role: md_preparation
+    returns: {status: string, solvated: boolean, ionized: boolean, em_tpr: string}
+    inputs: [md.protein, ligand_parameters]
+    outputs: [topol.top, solv_ions.gro, index.ndx, em.tpr]
+  run_md:
+    stage: equilibrate
+    role: simulation
+    returns: {status: string, em: boolean, nvt: boolean, npt: boolean, production: boolean}
+    inputs: [em.tpr]
+    outputs: [em.gro, nvt.gro, npt.gro, prod.tpr, prod.xtc]
+  calculate_mmpbsa:
+    stage: mmgbsa
+    role: evidence_generation
+    returns: {status: string, binding_energy_mean: number, binding_energy_sd: number, n_snapshots: integer}
+    inputs: [prod.tpr, prod.xtc, topol.top, mmgbsa.input_file]
+    outputs: [FINAL_RESULTS_MMPBSA.dat, FINAL_RESULTS_MMPBSA.csv, mmgbsa_summary.json, mmgbsa_evidence.csv]
+  rank_mmgbsa_candidates:
+    stage: rank-mmgbsa
+    role: deterministic_policy
+    inputs: [mmgbsa_evidence, workflow_policy.mmgbsa, required_targets, reference_ligand]
+    outputs: [mmgbsa_candidate_decisions.csv, final_candidates.csv, mmgbsa_decision_report.json]
+  finalize_scientific_workflow:
+    stage: finalize
+    role: deterministic_finalization
+    inputs: [workflow_policy.yaml, mmgbsa_decision_report.json]
+    outputs: [workflow_completion_report.json]
+  generate_provenance_report:
+    stage: report
+    role: reporting
+    inputs: [manifest.jsonl, workflow_policy.yaml, decision_report.json]
+    outputs: [provenance_report.json]
+  characterize_ligands:
+    stage: characterize
+    role: evidence_generation
+    inputs: [generated_sdf_or_csv, known_active_csv]
+    outputs: [molecular_properties.csv, property_summary.csv, chemical_space_pca.csv, novelty_tanimoto.csv, manuscript_figures]
+  validate_docking_roc:
+    stage: validate-docking
+    role: validation
+    inputs: [active_docking_results, decoy_docking_results, CNN_VS]
+    outputs: [docking_roc_metrics.csv, docking_roc_curves.csv, docking_roc.png]
+  analyze_md_trajectory:
+    stage: analyze-md
+    role: evidence_generation
+    inputs: [prod.tpr, prod.xtc]
+    outputs: [backbone_rmsd.xvg, ligand_rmsd.xvg, calpha_rmsf.xvg, protein_rg.xvg, protein_ligand_hbonds.xvg, pca_pc1_pc2.xvg, md_policy_report.json]
+  analyze_interactions_plip:
+    stage: analyze-interactions
+    role: evidence_generation
+    inputs: [protein_ligand_complex.pdb]
+    outputs: [PLIP_XML, PLIP_TXT, plip_summary.json]
+  configure_asforge_workflow:
+    role: configuration
+    returns: {status: string, updates: object, changes: object, log: string}
+    inputs: [config, natural_language_request, structured_dotted_key_updates]
+    outputs: [updated_run_config, configuration_updates.jsonl]
+    constraints: [allowlisted_fields_only, validated_types, validated_ranges]

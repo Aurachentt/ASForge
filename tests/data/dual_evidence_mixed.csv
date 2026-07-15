@@ -1,0 +1,17 @@
+candidate_id,target,backend,metric,score_direction,raw_score,status,pose_id,run_id
+TD1,ALK,gnina,CNNscore,higher_is_better,0.80,success,TD1_ALK_gnina,run1
+TD1,cMet,gnina,CNNscore,higher_is_better,0.55,success,TD1_cMet_gnina,run1
+TD1,ALK,vina,affinity,lower_is_better,-8.5,success,TD1_ALK_vina,run1
+TD1,cMet,vina,affinity,lower_is_better,-7.0,success,TD1_cMet_vina,run1
+TD2,ALK,gnina,CNNscore,higher_is_better,0.65,success,TD2_ALK_gnina,run1
+TD2,cMet,gnina,CNNscore,higher_is_better,0.78,success,TD2_cMet_gnina,run1
+TD2,ALK,vina,affinity,lower_is_better,-7.4,success,TD2_ALK_vina,run1
+TD2,cMet,vina,affinity,lower_is_better,-8.2,success,TD2_cMet_vina,run1
+TD3,ALK,gnina,CNNscore,higher_is_better,0.70,success,TD3_ALK_gnina,run1
+TD3,cMet,gnina,CNNscore,higher_is_better,0.70,success,TD3_cMet_gnina,run1
+TD3,ALK,vina,affinity,lower_is_better,-8.0,success,TD3_ALK_vina,run1
+TD3,cMet,vina,affinity,lower_is_better,-7.9,success,TD3_cMet_vina,run1
+crizotinib,ALK,gnina,CNNscore,higher_is_better,0.50,success,REF_ALK_gnina,run1
+crizotinib,cMet,gnina,CNNscore,higher_is_better,0.50,success,REF_cMet_gnina,run1
+crizotinib,ALK,vina,affinity,lower_is_better,-6.5,success,REF_ALK_vina,run1
+crizotinib,cMet,vina,affinity,lower_is_better,-6.5,success,REF_cMet_vina,run1
